@@ -55,5 +55,7 @@ cluster_data <- processed_data %>%
 cluster_data_standardized <- processed_data_standardized %>% 
   pivot_wider(names_from = date, values_from = columns_to_process)
 
+  
+
 #write.csv(cluster_data, 'cluster_data.csv')
 #write.csv(cluster_data_standardized, 'cluster_data_standard.csv')
