@@ -2,23 +2,30 @@
 
 library(mclust)
 library(tidyverse)
+
+#Reads in the cleaned data and removes the id column
 cluster_data_scaled <- read.csv('./data/cluster_data_standard.csv')
 cluster_without_id <- cluster_data_scaled %>% 
   select(-ticker)
 
+#Fits the mclust model and prints out a summary of it
 set.seed(44)
 gmm_model <- Mclust(cluster_without_id)
-
 summary(gmm_model)
 
+#Creates a copy of the data and adds the cluster assignment to it
 clustered_data <- cluster_data_scaled
 clustered_data$cluster <- gmm_model$classification
 
+#Loads in libraries to create tables
 library(gtExtras)
 library(gghighlight)
 
+#Reads in the original data to get the prenormalization prices
 original <- read.csv('./data/cluster_data.csv')
 
+#Creates a dataframe with the sector column reverted to original, 
+#includes price change, and the original unnormalized price of each stock
 table_data <- clustered_data %>% 
   mutate(sector = case_when(
     technology == 1 ~ 'Technology',
@@ -38,6 +45,7 @@ table_data <- clustered_data %>%
   select(c(ticker, sector, cluster, close_price_2025.07.23, overallChange)) %>% 
   rename(stockPrice = close_price_2025.07.23)
 
+#This creates the original interactive cluster table saved as clusterResults.html
 cluster_table <- clustered_data %>% 
   mutate(overallChangeNormalized = close_price_2025.07.23 - open_price_2025.06.01) %>% 
   mutate(sector = case_when(
@@ -82,18 +90,8 @@ cluster_table <- clustered_data %>%
   
 
 # gtsave(cluster_table, "clusterResults.html")
-original <- read.csv('./data/cluster_data.csv')
-clustered_data %>% 
-  select(c(ticker, cluster)) %>% 
-left_join(original) %>% 
-  select(c(ticker, cluster, open_price_2025.06.01)) %>% 
-  arrange(by = cluster)
 
-clustered_data %>% 
-filter(cluster == 9) %>% 
-select(ticker)
-
-
+#Creates a function to create cluster tables for each cluster
 create_cluster_table <- function(x) {
   curTable <- table_data %>% 
     filter(cluster == x) %>% 
@@ -118,18 +116,22 @@ create_cluster_table <- function(x) {
   
 }
 
+#Runs the cluster table function
 for(i in 1:9) {
   create_cluster_table(i)
 }
 
+#Saves the BIC score cluster plot
 png('bicClusterPlot.png')
 (plot(gmm_model, what = "BIC"))
 dev.off()
 
+#Saves the classification cluster plot
 png('classificationClusterPlot.png')
 plot(gmm_model, what = 'classification', dimens = c(12,117))
 dev.off()
 
+#Saves the uncertainty plot
 png('uncertaintyClusterPlot.png')
 plot(gmm_model, what = 'uncertainty', dimens = c(12, 117))
 dev.off()
